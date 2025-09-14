@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FTP Proxy - Shiven Saini</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 24px;
+            border-bottom: 1px solid #34495e;
+        }
+
+        .header h1 {
+            font-size: 1.8em;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .header p {
+            font-size: 0.95em;
+            opacity: 0.8;
+            margin: 0;
+        }
+
+        .header .author {
+            font-size: 0.85em;
+            opacity: 0.7;
+            margin-top: 8px;
+        }
+
+        .content {
+            padding: 24px;
+        }
+
+        .navigation {
+            background: #f8f9fa;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .root-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8em;
+            color: #6c757d;
+        }
+
+        .root-toggle input[type="checkbox"] {
+            accent-color: #495057;
+        }
+
+        .root-toggle label {
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .warning-text {
+            font-size: 0.75em;
+            color: #dc3545;
+            font-style: italic;
+        }
+
+        .root-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8em;
+            transition: background-color 0.2s ease;
+            margin-left: 12px;
+        }
+
+        .root-btn:hover {
+            background: #c82333;
+        }
+
+        .root-btn.active {
+            background: #28a745;
+        }
+
+        .root-btn.active:hover {
+            background: #218838;
+        }
+
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .breadcrumb-item {
+            padding: 6px 12px;
+            background: #495057;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 0.85em;
+            transition: background-color 0.2s ease;
+        }
+
+        .breadcrumb-item:hover {
+            background: #343a40;
+        }
+
+        .breadcrumb-item.current {
+            background: #6c757d;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #495057;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .file-browser {
+            background: white;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid #dee2e6;
+        }
+
+        .file-list {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .file-list th {
+            background: #495057;
+            color: white;
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 500;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            font-size: 0.9em;
+        }
+
+        .file-list td {
+            padding: 10px 16px;
+            border-bottom: 1px solid #e9ecef;
+            transition: background-color 0.2s ease;
+        }
+
+        .file-list tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .file-row {
+            cursor: pointer;
+        }
+
+        .file-icon {
+            width: 24px;
+            height: 24px;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        .file-name {
+            display: flex;
+            align-items: center;
+            color: #333;
+            text-decoration: none;
+        }
+
+        .file-name:hover {
+            color: #495057;
+        }
+
+        .directory {
+            color: #495057;
+            font-weight: 500;
+        }
+
+        .file-size {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .file-modified {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .download-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8em;
+            transition: background-color 0.2s ease;
+        }
+
+        .download-btn:hover {
+            background: #5a6268;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border: 1px solid #f5c6cb;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            background: #f8f9fa;
+            padding: 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border: 1px solid #e9ecef;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.6em;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.5em;
+            }
+            
+            .content {
+                padding: 16px;
+            }
+            
+            .navigation {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .root-toggle {
+                width: 100%;
+                justify-content: flex-start;
+            }
+            
+            .file-list th,
+            .file-list td {
+                padding: 8px 12px;
+                font-size: 0.85em;
+            }
+            
+            .stats {
+                flex-direction: column;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>FTP Proxy</h1>
+            <p>HTTP interface for IFREMER FTP server</p>
+            <div class="author">by Shiven Saini</div>
+        </div>
+        
+        <div class="content">
+            <div class="navigation">
+                <div class="breadcrumb" id="breadcrumb">
+                    <!-- Breadcrumb will be populated by JavaScript -->
+                </div>
+                <div class="root-toggle">
+                    <button class="root-btn" id="rootBtn" onclick="browser.toggleRootMode()">
+                        <span id="rootBtnText">Go to FTP Root</span>
+                    </button>
+                    <div class="warning-text" id="rootWarning" style="display: none;">⚠ Browsing entire FTP server</div>
+                </div>
+            </div>
+            
+            <div class="stats" id="stats">
+                <div class="stat-item">
+                    <div class="stat-number" id="totalFiles">-</div>
+                    <div class="stat-label">Files</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="totalDirectories">-</div>
+                    <div class="stat-label">Directories</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="totalSize">-</div>
+                    <div class="stat-label">Total Size</div>
+                </div>
+            </div>
+            
+            <div class="file-browser">
+                <div id="loading" class="loading">Loading directory contents...</div>
+                <div id="error" class="error" style="display: none;"></div>
+                
+                <table class="file-list" id="fileList" style="display: none;">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Size</th>
+                            <th>Modified</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fileListBody">
+                        <!-- File list will be populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class FTPBrowser {
+            constructor() {
+                this.currentPath = '';
+                this.currentData = null;
+                this.rootMode = false;
+                this.init();
+            }
+
+            init() {
+                this.loadDirectory('');
+            }
+
+            toggleRootMode() {
+                this.rootMode = !this.rootMode;
+                const warning = document.getElementById('rootWarning');
+                const btn = document.getElementById('rootBtn');
+                const btnText = document.getElementById('rootBtnText');
+                
+                if (this.rootMode) {
+                    warning.style.display = 'block';
+                    btn.classList.add('active');
+                    btnText.textContent = 'Back to ARGO';
+                    // Load the FTP root directory
+                    this.loadDirectory('/');
+                } else {
+                    warning.style.display = 'none';
+                    btn.classList.remove('active');
+                    btnText.textContent = 'Go to FTP Root';
+                    // Go back to ARGO directory
+                    this.loadDirectory('');
+                }
+            }
+
+            async loadDirectory(path) {
+                this.showLoading();
+                
+                try {
+                    const rootParam = this.rootMode ? '&root=true' : '';
+                    const response = await fetch(`/api/browse?path=${encodeURIComponent(path)}${rootParam}`);
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        this.currentPath = data.path;
+                        this.currentData = data;
+                        this.renderDirectory(data);
+                        this.updateBreadcrumb(data.path);
+                        this.updateStats(data.items);
+                    } else {
+                        this.showError(data.error || 'Failed to load directory');
+                    }
+                } catch (error) {
+                    this.showError('Network error: ' + error.message);
+                }
+            }
+
+            renderDirectory(data) {
+                const tbody = document.getElementById('fileListBody');
+                tbody.innerHTML = '';
+
+                // Add parent directory link if not at root
+                if (data.path && data.path !== '/' && data.path !== '') {
+                    const row = this.createFileRow({
+                        name: '..',
+                        is_directory: true,
+                        size: 0,
+                        modified: '',
+                        isParent: true
+                    }, data.parent_path || (this.rootMode ? '/' : ''));
+                    tbody.appendChild(row);
+                }
+
+                // Sort items: directories first, then files
+                const sortedItems = data.items.sort((a, b) => {
+                    if (a.is_directory && !b.is_directory) return -1;
+                    if (!a.is_directory && b.is_directory) return 1;
+                    return a.name.localeCompare(b.name);
+                });
+
+                sortedItems.forEach(item => {
+                    const row = this.createFileRow(item, data.path);
+                    tbody.appendChild(row);
+                });
+
+                this.hideLoading();
+            }
+
+            createFileRow(item, currentPath) {
+                const row = document.createElement('tr');
+                row.className = 'file-row';
+
+                const icon = item.is_directory ? '📁' : '📄';
+                const nameClass = item.is_directory ? 'directory' : '';
+                
+                let newPath;
+                if (item.isParent) {
+                    newPath = currentPath;
+                } else {
+                    newPath = currentPath ? `${currentPath}/${item.name}` : `/${item.name}`;
+                }
+
+                row.innerHTML = `
+                    <td>
+                        <span class="file-name ${nameClass}">
+                            <span class="file-icon">${icon}</span>
+                            ${item.name}
+                        </span>
+                    </td>
+                    <td class="file-size">${item.is_directory ? '-' : this.formatFileSize(item.size)}</td>
+                    <td class="file-modified">${item.modified ? this.formatDate(item.modified) : '-'}</td>
+                    <td>
+                        ${!item.is_directory ? `<button class="download-btn" onclick="browser.downloadFile('${newPath}')">Download</button>` : ''}
+                    </td>
+                `;
+
+                if (item.is_directory) {
+                    row.addEventListener('click', () => {
+                        if (item.isParent) {
+                            this.loadDirectory(newPath);
+                        } else {
+                            this.loadDirectory(newPath);
+                        }
+                    });
+                }
+
+                return row;
+            }
+
+            updateBreadcrumb(path) {
+                const breadcrumb = document.getElementById('breadcrumb');
+                breadcrumb.innerHTML = '';
+
+                // Home/root link
+                const homeLink = document.createElement('a');
+                homeLink.href = '#';
+                homeLink.className = 'breadcrumb-item';
+                homeLink.textContent = this.rootMode ? 'FTP Root' : 'ARGO Root';
+                homeLink.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.loadDirectory('');
+                });
+                breadcrumb.appendChild(homeLink);
+
+                if (path && path !== '/') {
+                    const parts = path.split('/').filter(part => part);
+                    let currentPath = '';
+
+                    parts.forEach((part, index) => {
+                        currentPath += '/' + part;
+                        const link = document.createElement('a');
+                        link.href = '#';
+                        link.className = 'breadcrumb-item';
+                        if (index === parts.length - 1) {
+                            link.className += ' current';
+                        }
+                        link.textContent = part;
+                        
+                        const pathForLink = currentPath;
+                        link.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            this.loadDirectory(pathForLink);
+                        });
+                        
+                        breadcrumb.appendChild(link);
+                    });
+                }
+            }
+
+            updateStats(items) {
+                const files = items.filter(item => !item.is_directory);
+                const directories = items.filter(item => item.is_directory);
+                const totalSize = files.reduce((sum, file) => sum + (file.size || 0), 0);
+
+                document.getElementById('totalFiles').textContent = files.length;
+                document.getElementById('totalDirectories').textContent = directories.length;
+                document.getElementById('totalSize').textContent = this.formatFileSize(totalSize);
+            }
+
+            formatFileSize(bytes) {
+                if (bytes === 0) return '0 B';
+                const k = 1024;
+                const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+
+            formatDate(dateString) {
+                try {
+                    const date = new Date(dateString);
+                    return date.toLocaleString();
+                } catch {
+                    return dateString;
+                }
+            }
+
+            downloadFile(path) {
+                const rootParam = this.rootMode ? '&root=true' : '';
+                const downloadUrl = `/api/download?path=${encodeURIComponent(path)}${rootParam}`;
+                const link = document.createElement('a');
+                link.href = downloadUrl;
+                link.download = '';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+
+            showLoading() {
+                document.getElementById('loading').style.display = 'block';
+                document.getElementById('error').style.display = 'none';
+                document.getElementById('fileList').style.display = 'none';
+            }
+
+            hideLoading() {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('fileList').style.display = 'table';
+            }
+
+            showError(message) {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('fileList').style.display = 'none';
+                document.getElementById('error').style.display = 'block';
+                document.getElementById('error').textContent = message;
+            }
+        }
+
+        // Initialize the browser when the page loads
+        let browser;
+        document.addEventListener('DOMContentLoaded', () => {
+            browser = new FTPBrowser();
+        });
+    </script>
+</body>
+</html>
